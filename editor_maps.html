@@ -1,0 +1,143 @@
+<!-- Copyright (c) 2026, AnBr75. All rights reserved. -->
+<!-- created 19.12m.2026 -->
+<!-- Code: Gemini AI --> 
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Редактор уровней 64x64</title>
+  <link rel="icon" type="image/x-icon" href='resource/favicon/favicon.ico'>
+  <style>
+    body { font-family: sans-serif; background: #1e1e1e; color: #eee; display: flex; gap: 20px; padding: 20px; }
+    canvas { background: #111; border: 2px solid #555; cursor: crosshair; }
+    .panel { display: flex; flex-direction: column; gap: 10px; width: 220px; }
+    button { padding: 10px; cursor: pointer; background: #333; color: #fff; border: 1px solid #666; text-align: left; }
+    button.active { border-color: #00e676; background: #263238; font-weight: bold; }
+    button:hover { background: #444; }
+    .tile-swatch { display: inline-block; width: 12px; height: 12px; margin-right: 8px; vertical-align: middle; }
+  </style>
+</head>
+<body>
+
+  <canvas id="mapCanvas" width="640" height="640"></canvas>
+
+  <div class="panel">
+    <h3>Кисть (тайл)</h3>
+    <div id="palette"></div>
+
+    <h3>Действия</h3>
+    <button id="btnBorder">Замкнуть периметр (1)</button>
+    <button id="btnClear">Очистить карту (0)</button>
+    <button id="btnExport" style="background: #1b5e20;">Копировать массив</button>
+    <small style="color: #aaa;">ЛКМ — рисовать<br>ПКМ — стереть (0)</small>
+  </div>
+
+  <script>
+    const MAP_SIZE = 64;
+    const TILE_PX = 10; // 64 * 10 = 640px
+
+    const TILES = [
+      { id: 0, name: '0: Пустота', color: '#181818' },
+      { id: 1, name: '1: Серая стена', color: '#888888' },
+      { id: 2, name: '2: Кирпич', color: '#c62828' },
+      { id: 3, name: '3: Металл', color: '#1565c0' },
+      { id: 4, name: '4: Дерево / Дверь', color: '#ef6c00' }
+    ];
+
+    // Ваша структура LevelMap
+    const levelMap = {
+      map_width_in_tiles: MAP_SIZE,
+      map_height_in_tiles: MAP_SIZE,
+      map_length_in_tiles: MAP_SIZE * MAP_SIZE,
+      map: new Uint32Array(MAP_SIZE * MAP_SIZE)
+    };
+
+    let selectedTile = 1;
+    let isDrawing = false;
+    let eraseMode = false;
+
+    const canvas = document.getElementById('mapCanvas');
+    const ctx = canvas.getContext('2d');
+    const paletteDiv = document.getElementById('palette');
+
+    // Создаём кнопки палитры
+    TILES.forEach(tile => {
+      const btn = document.createElement('button');
+      btn.innerHTML = `<span class="tile-swatch" style="background:${tile.color}"></span>${tile.name}`;
+      if (tile.id === selectedTile) btn.classList.add('active');
+      btn.onclick = () => {
+        selectedTile = tile.id;
+        document.querySelectorAll('#palette button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+      };
+      paletteDiv.appendChild(btn);
+    });
+
+    // Отрисовка сетки и тайлов
+    function render() {
+      for (let y = 0; y < MAP_SIZE; y++) {
+        for (let x = 0; x < MAP_SIZE; x++) {
+          const val = levelMap.map[y * MAP_SIZE + x];
+          const tileInfo = TILES.find(t => t.id === val) || TILES[0];
+          ctx.fillStyle = tileInfo.color;
+          ctx.fillRect(x * TILE_PX, y * TILE_PX, TILE_PX - 1, TILE_PX - 1);
+        }
+      }
+    }
+
+    // Установка тайла по координатам мыши
+    function paintAt(e) {
+      const rect = canvas.getBoundingClientRect();
+      const x = Math.floor((e.clientX - rect.left) / TILE_PX);
+      const y = Math.floor((e.clientY - rect.top) / TILE_PX);
+
+      if (x >= 0 && x < MAP_SIZE && y >= 0 && y < MAP_SIZE) {
+        levelMap.map[y * MAP_SIZE + x] = eraseMode ? 0 : selectedTile;
+        render();
+      }
+    }
+
+    canvas.addEventListener('contextmenu', e => e.preventDefault());
+    canvas.addEventListener('mousedown', e => {
+      isDrawing = true;
+      eraseMode = (e.button === 2);
+      paintAt(e);
+    });
+    canvas.addEventListener('mousemove', e => {
+      if (isDrawing) paintAt(e);
+    });
+    window.addEventListener('mouseup', () => isDrawing = false);
+
+    // Кнопки управления
+    document.getElementById('btnBorder').onclick = () => {
+      for (let i = 0; i < MAP_SIZE; i++) {
+        levelMap.map[i] = 1;
+        levelMap.map[(MAP_SIZE - 1) * MAP_SIZE + i] = 1;
+        levelMap.map[i * MAP_SIZE] = 1;
+        levelMap.map[i * MAP_SIZE + (MAP_SIZE - 1)] = 1;
+      }
+      render();
+    };
+
+    document.getElementById('btnClear').onclick = () => {
+      levelMap.map.fill(0);
+      render();
+    };
+
+    // Экспорт отформатированной матрицей 64x64 в буфер обмена
+    document.getElementById('btnExport').onclick = () => {
+      const rows = [];
+      for (let y = 0; y < MAP_SIZE; y++) {
+        const row = Array.from(levelMap.map.subarray(y * MAP_SIZE, (y + 1) * MAP_SIZE));
+        rows.push('  ' + row.join(','));
+      }
+      const output = `const LEVEL_DATA = [\n${rows.join(',\n')}\n];`;
+      navigator.clipboard.writeText(output).then(() => alert('Массив 64x64 скопирован в буфер обмена!'));
+    };
+
+    // Инициализируем с закрытыми краями
+    document.getElementById('btnBorder').click();
+  </script>
+</body>
+</html>

@@ -1,0 +1,101 @@
+/** 
+ * @copyright Copyright (c) 2025, AnBr75 and/or its affiliates. All rights reserved.
+ * @author AnBr75
+ * @name ifrit_chess_game.css
+ * @version created 07.07m.2018 
+ * last modified 29.11m.2025
+*/
+
+/**
+* НАЗНАЧЕНИЕ
+*/
+
+/* блок с заголовком  */
+.block_1 {
+  position: absolute;
+  left: 10px;
+  top: 5px;
+  width: 800px;
+  height: 65px;
+  background-color: rgba(13, 99, 156, 0.5);
+}
+
+/* блок с шахматной доской */
+.block_2 {
+  position: absolute;
+  left: 10px;
+  top: 70px;
+  width: 440px;/*440px  */
+  height: 600px;/*435px  */
+  background-color: rgba(13, 99, 156, 0.5);
+  border: 1px solid #34217a;
+}
+
+/* блок с шахматной партией */
+.block_3 {
+  position: absolute;
+  left: 450px;
+  top: 70px;
+  width: 358px;
+  height: 600px;
+  background-color: rgba(13, 99, 156, 0.5);
+  border: 1px solid #34217a;
+}
+
+/* блок с выводом счета шахматного движка т.е. ифрита */
+.block_4 {
+  position: absolute;
+  left: 10px;
+  top: 650px;/*570 435px  */
+  width: 800px;
+  height: 157px;
+  background-color: rgba(13, 99, 156, 0.5);
+  border: 1px solid #ccc;
+}
+
+/* ///////////////////////////////////////////////////////// */
+
+/* задний фон */
+body {
+  /*background-color: rgb(240, 236, 243);*/
+  background-color: rgb(215, 215, 223);
+}
+
+/* вариант формата текста */
+.c1 {
+  color: rgb(230, 235, 236);
+  text-align: left;
+  font-size: 20px;
+  text-shadow: 2px 2px 4px #000000;
+}
+
+/* вариант формата текста */
+.c2 {
+  color:rgb(228, 232, 235);
+  text-align: left;
+  font-size: 18px;
+}
+
+/* вариант формата текста */
+.c3 {
+  color:black;
+  text-align: left;
+  font-size: 16px;
+}
+
+/* формат канвы графического вывода я уже не помню зачем он и что делает*/
+#game-canvas {
+  position: relative;
+  border: 1px inset rgba(0, 0, 80, 0.62);
+  -webkit-transition: opacity 2.5s;
+  -moz-transition: opacity 2.5s;
+  -o-transition: opacity 2.5s;
+  transition: opacity 2.5s;
+}
+
+/* по совету Google AI ============ */
+/* Делаем стрелки видимыми всегда для WebKit-браузеров */
+input[type=number]::-webkit-inner-spin-button, 
+input[type=number]::-webkit-outer-spin-button {
+  opacity: 1;
+}
