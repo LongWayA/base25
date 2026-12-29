@@ -13,77 +13,34 @@ import { MAP_DATA_64x64_1 } from './map_set.js';
  * @fileoverview Карта уровня
  */
 
-/*
-В классическом Wolfenstein 3D пол и потолок залиты сплошным цветом, поэтому тратить 16 бит на их текстуры не нужно. 
-В 32 бита идеально ложатся тип клетки, текстуры и метаданные для механик:
-• Байт 0 (биты 0–7): ID текстуры стены (0..255). 0 означает пустой воздух, по которому луч летит дальше. 
-Значения 1..255 задают номер текстуры в атласе для глухих стен и дверей.
-• Байт 1 (биты 8–15): Тип геометрии клетки (0..255). Позволяет циклу DDA понять, как обрабатывать удар:
- 0 — обычный блок, 1 — раздвижная дверь (луч нужно довести до середины клетки), 2 — секретная толкаемая стена,
-  3 — полупрозрачная решетка (луч не останавливается, но запоминает отрисовку спрайта).
-• Байт 2 (биты 16–23): Состояние или вариант (0..255). Для дверей это индекс в отдельном массиве открытости 
-двери (от 0 до 64), а для обычных стен — смещение текстуры или номер секретного триггера.
-• Байт 3 (биты 24–31): Битовые флаги (8 независимых переключателей). Сюда удобно упаковать проходимость для 
-игрока и врагов (бит 0), блокировку выстрелов (бит 1), уровень затенения/освещенности клетки (биты 2–5) и 
-флаг интерактивности по кнопке действия (бит 6).
-
-Ни в коем случае не дробите карту на «чанки» (куски 64×64), если у вас не бесконечный процедурный мир вроде Minecraft.
-
-• Если ширина — степень двойки (128, 256, 512): просто поменяйте величину сдвига. Для 128×128 
-сдвиг будет << 7 (\(2^7 = 128\)), для 256×256 — << 8 (\(2^8 = 256\)). Даже гигантская карта 512×512 (262 144 клетки) 
-в Uint32Array займёт всего 1 мегабайт памяти.
-• Если ширина произвольная (например, 100×80 или 300×150): используйте обычное умножение map[y * width + x]. 
-Современные JS-движки (V8 в Chrome) оптимизируют умножение на константу или переменную настолько хорошо, 
-что разницы в FPS со сдвигом вы не заметите.
-
-В рейкастинге у клетки карты вообще нет фиксированного размера в пикселях или метрах — в математике DDA 
-одна клетка всегда равна логической единице (1.0 × 1.0), а её реальный масштаб задаётся только через высоту экрана и размер текстур.
-
-Координаты posX и posY всегда отсчитываются от самого верхнего левого угла всей карты (0.0, 0.0)
-
-Как связаны координаты игрока и сетка карты. Целая часть числа (Math.floor(posX)) — это индекс столбца в массиве карты, 
-а дробная часть (posX % 1) — это точное положение игрока внутри этой конкретной клетки (от 0.0 у левого края до 0.999... у правого).
-
-// Скорость: 3.5 клетки в секунду
-const moveSpeed = 3.5 * deltaTime; // например, при 60 FPS deltaTime ≈ 0.0166 сек, шаг ≈ 0.058
-
-// Новые координаты при движении вперёд по вектору взгляда (dirX, dirY)
-const nextX = posX + dirX * moveSpeed;
-const nextY = posY + dirY * moveSpeed;
-
-// Проверка столкновений со стенами (с отступом/радиусом игрока 0.25)
-const margin = 0.25;
-if (getCell(Math.floor(nextX + Math.sign(dirX) * margin), Math.floor(posY)) === 0) {
-  posX = nextX;
-}
-if (getCell(Math.floor(posX), Math.floor(nextY + Math.sign(dirY) * margin)) === 0) {
-  posY = nextY;
-}
-
-*/
-
-const MAP_WIDTH_IN_TILES = 64;
-const MAP_HEIGHT_IN_TILES = 64;
-const MAP_LENGTH_IN_TILES = MAP_WIDTH_IN_TILES * MAP_HEIGHT_IN_TILES;
+const MAP_WIDTH_IN_TILES = 64; // количество тайлов по ширине
+const MAP_HEIGHT_IN_TILES = 64; // количество тайлов по высоте
+const MAP_LENGTH_IN_TILES = MAP_WIDTH_IN_TILES * MAP_HEIGHT_IN_TILES; // полное число тайлов
 
 // Размер карты 64x64 (степень двойки для быстрых битовых сдвигов)
+// z = y * width + x
+// z = (y << levelMap.map_shift_in_tiles) | x;
+// 1. Получаем Y: сдвигаем биты вправо, отбрасывая младшие биты (где лежал X)
+// y = z >>> levelMap.map_shift_in_tiles;
+// 2. Получаем X: накладываем битовую маску из единиц шириной в shift бит
+// x = z & ((1 << shift) - 1);
+
 const MAP_SHIFT_IN_TILES = 6; // 2^6 = 64
 
 /**
  * @typedef {Object} LevelMap
  
- * @property {number} map_width_in_tiles 
- * @property {number} map_height_in_tiles 
- * @property {number} map_length_in_tiles
- * @property {number} map_shift_in_tiles
+ * @property {number} map_width_in_tiles // количество тайлов по ширине
+ * @property {number} map_height_in_tiles // количество тайлов по высоте 
+ * @property {number} map_length_in_tiles // полное число тайлов
+ * @property {number} map_shift_in_tiles // быстрый битовый сдвиг. для 64 это 6
  *  
- * @property {Uint32Array} map
+ * @property {Uint32Array} map // массив карты
  * 
  * @property {() => void} iniM
  * 
  * 
  */
-
 
 /** @type {LevelMap} */
 const levelMap = {
@@ -98,30 +55,22 @@ const levelMap = {
   iniM() {
   },
 
-
-
 };
 
+export { levelMap }
 
-// mapWidth * mapHeight InTiles
-
-// Карта уровня сейчас 64 на 64 как начальный размер
-
-
-
-
-// Упаковка 4 свойств (каждое от 0 до 255) в одно 32-битное число
-/**
- * @param {number} wallTex
- * @param {number} floorTex
- * @param {number} ceilingTex
- * @param {number} flags
- * 
- * @returns {number}
- */
-function packCell(wallTex, floorTex, ceilingTex, flags) {
-  return (flags << 24) | (ceilingTex << 16) | (floorTex << 8) | wallTex;
-}
+// // Упаковка 4 свойств (каждое от 0 до 255) в одно 32-битное число
+// /**
+//  * @param {number} wallTex
+//  * @param {number} floorTex
+//  * @param {number} ceilingTex
+//  * @param {number} flags
+//  * 
+//  * @returns {number}
+//  */
+// function packCell(wallTex, floorTex, ceilingTex, flags) {
+//   return (flags << 24) | (ceilingTex << 16) | (floorTex << 8) | wallTex;
+// }
 
 // Распаковка в горячем цикле DDA
 // const cell = map[(y << 6) | x];
@@ -134,8 +83,3 @@ function packCell(wallTex, floorTex, ceilingTex, flags) {
 // }
 
 //////////////////////////////////////
-
-
-
-
-export { levelMap }

@@ -7,12 +7,18 @@
  * Code review: Gemini AI
 */
 
+/**
+ * @fileoverview игрок
+ */
+
 /** @typedef {import('./maps/map.js').LevelMap} LevelMap */
 /** @typedef {import('./input/input.js').Input} Input */
+
 
 /**
  * @typedef {Object} Player
  *
+ * @property {number} rotationAngleRad
  * @property {number} posX
  * @property {number} posY 
  * @property {number} dirX 
@@ -20,24 +26,27 @@
  * @property {number} planeX 
  * @property {number} planeY
  * @property {number} moveSpeed
- * @property {number} rotSpeed
+ * @property {number} rotateSpeed
+ * @property {number} margin
+ * @property {number} fovScale
  * 
  * @property {() => void} iniM
  * @property {(levelMap : LevelMap, x : number,  y : number) => boolean} canWalk
+ * @property {(levelMap : LevelMap, input : Input, dt : number) => void} movePlayer
+ * @property {(levelMap : LevelMap, input : Input, dt : number) => void} strafePlayer
+ * @property {(input : Input, dt : number) => void} rotatePlayer 
  * @property {(levelMap : LevelMap, input : Input, dt : number) => void} updatePlayer 
- */
- 
-/**
- * @fileoverview Главный управляющий модуль (точка входа приложения).
  */
 
 /** @type {Player} */
 const player = {
 
+  rotationAngleRad: 0,
+
   // Позиция измеряется в клетках от левого верхнего угла карты (0, 0).
   // Целая часть = индекс клетки, дробная часть = положение внутри клетки.
-  posX: 2.0,
-  posY: 2.0,
+  posX: 1.5,
+  posY: 1.5,
 
   // Вектор направления взгляда (единичный вектор, длина = 1).
   // Сейчас игрок смотрит строго вправо (по оси X).
@@ -50,87 +59,188 @@ const player = {
   planeY: 0.66,
 
   moveSpeed: 4.0, // Скорость в клетках за секунду
-  rotSpeed: 2.5,   // Скорость поворота в радианах за секунду
+  rotateSpeed: 2.5,   // Скорость поворота в радианах за секунду
+
+  margin: 0.25, // Радиус "тела" игрока, чтобы камера не прилипала вплотную к стене
+
+  fovScale: 0.66, // Коэффициент ширины обзора (FOV ~66°)
 
   iniM() {
   },
 
-    // Проверка проходимости точки (x, y)
-       /**
-     * 
-     * @param {LevelMap} levelMap // карта уровня которую отрисовываем в 2д
-     *
-     * @param {number} x //
-     * @param {number} y // 
-     * 
-     * @returns {boolean}
-     */ 
+  // Проверка проходимости точки (x, y)
+  /**
+* 
+* @param {LevelMap} levelMap // карта уровня которую отрисовываем в 2д
+*
+* @param {number} x //
+* @param {number} y // 
+* 
+* @returns {boolean}
+*/
 
 
   canWalk(levelMap, x, y) {
 
-      let z = 0;
-      let flags = false;
+    let flags = false;
 
-      const gx = Math.floor(x);
-      const gy = Math.floor(y);
-      if (gx < 0 || gx >= levelMap.map_width_in_tiles || gy < 0 || gy >= levelMap.map_height_in_tiles) return false;
+    const fx = Math.floor(x);
+    const fy = Math.floor(y);
 
-      z = (gy << levelMap.map_shift_in_tiles) | gx;
-      const tile = levelMap.map[z];
-      
-      if (tile == 0) flags = true;
+    const tile = levelMap.map[(fy << levelMap.map_shift_in_tiles) | fx];
 
-      return flags;
-    },
+    //console.log('tile:', tile);
+
+    if (tile == 0) flags = true;
+
+    return flags;
+
+  },
+
+
+
+  /**
+  * Обновление позиции игрока
+  * 
+  * @param {LevelMap} levelMap // карта уровня которую отрисовываем в 2д
+  * @param {Input} input //
+  * @param {number} dt //
+  * @returns {void}
+  */
+  movePlayer(levelMap, input, dt) {
+
+    let moveX = 0;
+    let moveY = 0;
+
+    // движемся вперед
+    if (input.keys['KeyW']) {
+      moveX = player.posX + player.dirX * player.moveSpeed * dt;
+      moveY = player.posY + player.dirY * player.moveSpeed * dt;
+
+      if (player.canWalk(levelMap, moveX + Math.sign(player.dirX) * player.margin, player.posY)) {
+        player.posX = moveX;
+      }
+
+      if (player.canWalk(levelMap, player.posX, moveY + Math.sign(player.dirY) * player.margin)) {
+        player.posY = moveY;
+      }
+
+    }
+
+    // движемся назад
+    if (input.keys['KeyS']) {
+      moveX = player.posX - player.dirX * player.moveSpeed * dt;
+      moveY = player.posY - player.dirY * player.moveSpeed * dt;
+
+      if (player.canWalk(levelMap, moveX - Math.sign(player.dirX) * player.margin, player.posY)) {
+        player.posX = moveX;
+      }
+
+      if (player.canWalk(levelMap, player.posX, moveY - Math.sign(player.dirY) * player.margin)) {
+        player.posY = moveY;
+      }
+
+    }
+
+  },
+
+  /**
+  * Обновление позиции игрока
+  * 
+  * @param {LevelMap} levelMap // карта уровня которую отрисовываем в 2д
+  * @param {Input} input //
+  * @param {number} dt //
+  * @returns {void}
+  */
+  strafePlayer(levelMap, input, dt) {
+
+    let moveX = 0;
+    let moveY = 0;
+
+    // движемся влево
+    if (input.keys['KeyA']) {
+      moveX = player.posX + player.dirY * player.moveSpeed * dt;
+      moveY = player.posY - player.dirX * player.moveSpeed * dt;
+
+      if (player.canWalk(levelMap, moveX + Math.sign(player.dirY) * player.margin, player.posY)) {
+        player.posX = moveX;
+      }
+
+      if (player.canWalk(levelMap, player.posX, moveY - Math.sign(player.dirX) * player.margin)) {
+        player.posY = moveY;
+      }
+
+    }
+
+    // движемся вправо
+    if (input.keys['KeyD']) {
+      moveX = player.posX - player.dirY * player.moveSpeed * dt;
+      moveY = player.posY + player.dirX * player.moveSpeed * dt;
+
+      if (player.canWalk(levelMap, moveX - Math.sign(player.dirY) * player.margin, player.posY)) {
+        player.posX = moveX;
+      }
+
+      if (player.canWalk(levelMap, player.posX, moveY + Math.sign(player.dirX) * player.margin)) {
+        player.posY = moveY;
+      }
+
+    }
+
+  },
+
+
+  /**
+  * Обновление направления игрока
+  * 
+  * @param {Input} input //
+  * @param {number} dt //
+  * @returns {void}
+  */
+  rotatePlayer(input, dt) {
+
+    const TWO_PI = 2 * Math.PI;
+
+    if (player.rotationAngleRad >= TWO_PI) player.rotationAngleRad = player.rotationAngleRad - TWO_PI;
+    if (player.rotationAngleRad < 0) player.rotationAngleRad = player.rotationAngleRad + TWO_PI;
+
+    // поворачиваемся против часовой стрелки
+    if (input.keys['ArrowRight']) {
+      player.rotationAngleRad = player.rotationAngleRad + player.rotateSpeed * dt;
+    }
+
+    // поворачиваемся по часовой стрелке
+    if (input.keys['ArrowLeft']) {
+      player.rotationAngleRad = player.rotationAngleRad - player.rotateSpeed * dt;
+    }
+
+    player.dirX = Math.cos(player.rotationAngleRad);
+    player.dirY = Math.sin(player.rotationAngleRad);
+
+    //Вектор плоскости камеры (перпендикулярен dir и умножен на масштаб FOV)
+    player.planeX = -player.dirY * player.fovScale;
+    player.planeY = player.dirX * player.fovScale;
+
+    //console.log('rotationAngleRad:', player.rotationAngleRad);
+
+  },
+
 
   // Обновление позиции и поворота игрока
-     /**
-     * 
-     * @param {LevelMap} levelMap // карта уровня которую отрисовываем в 2д
-     * @param {Input} input //
-     *
-     * @param {number} dt //
-     * 
-     * @returns {void}
-     */
+  /**
+  * 
+  * @param {LevelMap} levelMap // карта уровня которую отрисовываем в 2д
+  * @param {Input} input //
+  * @param {number} dt //
+  * @returns {void}
+  */
   updatePlayer(levelMap, input, dt) {
-      const moveStep = player.moveSpeed * dt;
-      const margin = 0.25; // Радиус "тела" игрока, чтобы камера не прилипала вплотную к стене
 
-      let moveX = 0, moveY = 0;
-      // Вперёд / назад по вектору взгляда (dirX, dirY)
-      if (input.keys['KeyW']) { moveX += player.dirX * moveStep; moveY += player.dirY * moveStep; }
-      if (input.keys['KeyS']) { moveX -= player.dirX * moveStep; moveY -= player.dirY * moveStep; }
-      // Шаг вбок (стрейф) по перпендикулярному вектору (-dirY, dirX)
-      if (input.keys['KeyA']) { moveX += player.dirY * moveStep; moveY -= player.dirX * moveStep; }
-      if (input.keys['KeyD']) { moveX -= player.dirY * moveStep; moveY += player.dirX * moveStep; }
+    player.movePlayer(levelMap, input, dt);
+    player.strafePlayer(levelMap, input, dt);
+    player.rotatePlayer(input, dt);
 
-      // Раздельная проверка X и Y даёт эффект плавного скольжения вдоль стен
-      if (player.canWalk(levelMap, player.posX + moveX + Math.sign(moveX) * margin, player.posY)) player.posX += moveX;
-      if (player.canWalk(levelMap, player.posX, player.posY + moveY + Math.sign(moveY) * margin)) player.posY += moveY;
-
-      // Поворот камеры с помощью 2D-матрицы поворота
-      let rot = 0;
-      if (input.keys['ArrowLeft'])  rot = -player.rotSpeed * dt;
-      if (input.keys['ArrowRight']) rot =  player.rotSpeed * dt;
-
-      if (rot !== 0) {
-        const cos = Math.cos(rot);
-        const sin = Math.sin(rot);
-
-        // Поворачиваем вектор взгляда
-        const oldDirX = player.dirX;
-        player.dirX = player.dirX * cos - player.dirY * sin;
-        player.dirY = oldDirX * sin + player.dirY * cos;
-
-        // Синхронно поворачиваем плоскость камеры, чтобы она оставалась перпендикулярной взгляду
-        const oldPlaneX = player.planeX;
-        player.planeX = player.planeX * cos - player.planeY * sin;
-        player.planeY = oldPlaneX * sin + player.planeY * cos;
-      }
-    },
-
+  }
 
 }
 
