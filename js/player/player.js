@@ -11,8 +11,8 @@
  * @fileoverview игрок
  */
 
-/** @typedef {import('./maps/map.js').LevelMap} LevelMap */
-/** @typedef {import('./input/input.js').Input} Input */
+/** @typedef {import('../maps/map.js').LevelMap} LevelMap */
+/** @typedef {import('../input/input.js').Input} Input */
 
 
 /**
@@ -213,7 +213,7 @@ const player = {
     if (input.keys['ArrowLeft']) {
       player.rotationAngleRad = player.rotationAngleRad - player.rotateSpeed * dt;
     }
-
+    // проекции
     player.dirX = Math.cos(player.rotationAngleRad);
     player.dirY = Math.sin(player.rotationAngleRad);
 

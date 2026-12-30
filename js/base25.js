@@ -16,7 +16,7 @@ import { map3dView } from './render/map_to_3d.js';
 
 
 import { levelMap } from './maps/map.js';
-import { player } from './player.js';
+import { player } from './player/player.js';
 
 import { input } from './input/input.js';
 
@@ -72,10 +72,12 @@ function render3d() {
 
   let x0_pxl = 10;
   let y0_pxl = 370;
-  let tiles_pxl = 3;
+  let x0_pxl_2d = 10;
+  let y0_pxl_2d = 370;
+  let tiles_pxl_2d = 5;
 
   //
-  map3dView.render3DView(ctx, levelMap, player, x0_pxl, y0_pxl, SCREEN_W, SCREEN_H/2);
+  map3dView.render3DView(ctx, levelMap, player, x0_pxl_2d, y0_pxl_2d, tiles_pxl_2d, x0_pxl, y0_pxl, SCREEN_W, SCREEN_H/2);
 
 }
 

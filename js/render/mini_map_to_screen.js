@@ -12,8 +12,10 @@
  */
 
 /** @typedef {import('../maps/map.js').LevelMap} LevelMap */
-/** @typedef {import('../player.js').Player} Player */
+/** @typedef {import('../player/player.js').Player} Player */
 
+
+import { TILES_COLORS } from '../maps/map_set.js';
 
 /**
  * @callback RenderMiniMapFn
@@ -31,17 +33,6 @@
  * @property {() => void} iniM
  * @property {RenderMiniMapFn} renderMiniMap
  */
-
-/** @type {Record<number, string>} */
-const TILES_COLORS = {
-    0: '#ffffff', // Пол
-    1: '#888888', // Серая стена
-    2: '#c62828', // Кирпич
-    3: '#1565c0', // Металл
-    4: '#00e7ef', // Дерево
-    100: 'rgba(0, 0, 0, 0.6)', // Рамка карты
-    101: '#00e676' // Игрок
-};
 
 const BAG = '#ff00ff';
 
