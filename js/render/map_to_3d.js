@@ -36,14 +36,22 @@ import { WALL_COLORS } from '../maps/map_set.js';
 
 /**
  * @typedef {Object} Map3dView
- * @property {() => void} iniM
+ * 
+ *  @property {number[]} zBuffer
+ * 
+ * @property {(screenWidth : number) => void} iniM
  * @property {Render3DViewFn} render3DView
  */
 
 /** @type {Map3dView} */
 const map3dView = {
 
-    iniM() {
+
+    zBuffer : [],
+
+    iniM(screenWidth) {
+
+        map3dView.zBuffer = new Array(screenWidth);
     },
 
     /**
@@ -78,10 +86,15 @@ const map3dView = {
         // Отключаем размытие при растягивании, чтобы был чёткий пиксель-арт
         ctx.imageSmoothingEnabled = false;
 
+
         // 2. Проходим по каждой вертикальной колонке пикселей экрана
         for (let x = 0; x < screenWidth; x++) {
             const hitInfo = castRay(ctx, levelMap, player, screenWidth, x);
             const dist = Math.max(hitInfo.perpWallDist, 0.0001);
+
+            // Сохраняем расстояние до стены для этой колонки экрана
+            map3dView.zBuffer[x] = dist;
+
             const lineHeight = Math.floor(screenHeight / dist);
 
             const rawDrawStart = Math.floor(-lineHeight / 2 + halfHeight);

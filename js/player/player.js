@@ -30,6 +30,9 @@
  * @property {number} margin
  * @property {number} fovScale
  * 
+ * @property {number} health
+ * @property {number} hurt
+ * 
  * @property {() => void} iniM
  * @property {(levelMap : LevelMap, x : number,  y : number) => boolean} canWalk
  * @property {(levelMap : LevelMap, input : Input, dt : number) => void} movePlayer
@@ -41,6 +44,7 @@
 /** @type {Player} */
 const player = {
 
+  //////////////////////////////////
   rotationAngleRad: 0,
 
   // Позиция измеряется в клетках от левого верхнего угла карты (0, 0).
@@ -64,6 +68,11 @@ const player = {
   margin: 0.25, // Радиус "тела" игрока, чтобы камера не прилипала вплотную к стене
 
   fovScale: 0.66, // Коэффициент ширины обзора (FOV ~66°)
+  //////////////////////////////////
+
+  health: 100,
+
+  hurt: 2,
 
   iniM() {
   },

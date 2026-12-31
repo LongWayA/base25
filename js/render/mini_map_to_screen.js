@@ -17,6 +17,8 @@
 
 import { TILES_COLORS } from '../maps/map_set.js';
 
+import { enemiesManager } from '../enemies/enemies.js';
+
 /**
  * @callback RenderMiniMapFn
  * @param {CanvasRenderingContext2D} ctx
@@ -181,7 +183,15 @@ ctx.restore();
 
 ////////////////////////////////////////////////
 
-
+for (const enemy of enemiesManager.list) {
+    if (enemy.isDead) continue;
+    ctx.fillStyle = '#ff2222';
+    ctx.fillRect(
+        x0_pxl + enemy.x * tiles_pxl - 2,
+        y0_pxl + enemy.y * tiles_pxl - 2,
+        4, 4
+    );
+}
 
     },
 
